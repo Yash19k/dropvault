@@ -51,6 +51,25 @@ def test_invalid_file_name_is_rejected(aws):
     assert status == 400
 
 
+@pytest.mark.parametrize('field, value', [
+    # Python's `$` also matches before a final newline; the schema must not.
+    ('file_name', 'report.pdf\n'),
+    ('content_type', 'text/plain\n'),
+    ('content_type', 'text/plain\r\n; charset=utf-8'),
+])
+def test_newlines_in_name_or_type_are_rejected(aws, field, value):
+    body = dict({'file_name': 'report.pdf', 'content_type': 'text/plain', 'size': 10}, **{field: value})
+    status, _, _ = call('upload-file', 'upload_file', 'POST', files_path(), body)
+    assert status == 400
+    assert table().scan()['Items'] == []
+
+
+def test_content_type_parameters_are_still_accepted(aws):
+    status, body, _ = call('upload-file', 'upload_file', 'POST', files_path(),
+                           {'file_name': 'notes.txt', 'content_type': 'text/plain; charset=utf-8', 'size': 10})
+    assert status == 201, body
+
+
 def test_upload_refused_up_front_when_quota_is_full(aws, monkeypatch):
     monkeypatch.setenv('USER_QUOTA_BYTES', '100')
     upload_file(data=b'x' * 60)

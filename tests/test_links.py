@@ -158,6 +158,9 @@ def test_share_validates_recipients(aws):
     status, _, _ = call('share-file', 'share_file', 'POST', link_path(file_id, 'share'),
                         {'share_with': ['not-an-email']})
     assert status == 400
+    status, _, _ = call('share-file', 'share_file', 'POST', link_path(file_id, 'share'),
+                        {'share_with': ['ada@example.com\n']})
+    assert status == 400
 
 
 # --- emails SES won't send ------------------------------------------------------
