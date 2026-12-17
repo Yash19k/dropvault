@@ -10,7 +10,7 @@ import {
   X, Download, ExternalLink, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCw, Scan,
   FileQuestion, ListTree, Code, Eye, Table, Braces, WrapText, AlertCircle,
 } from 'lucide-react';
-import { Spinner } from '../../components/ui';
+import { Spinner, useBackdropClose } from '../../components/ui';
 import { filesApi } from '../../api/filesApi';
 import { formatBytes } from '../../lib/format';
 import { KIND_ICON } from '../../lib/meta';
@@ -102,10 +102,11 @@ export default function Preview({ files, index, userId, idToken, onIndex, onDown
     };
   }, []);
 
+  const backdrop = useBackdropClose(onClose);
   const canOpen = state.status === 'ready' && ['image', 'video', 'audio', 'pdf'].includes(mode);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 p-0 sm:p-4 dark:bg-black/70" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/50 p-0 sm:p-4 dark:bg-black/70" {...backdrop}>
       <div ref={ref} role="dialog" aria-modal="true" aria-label={`Preview of ${file.file_name}`} tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className="panel mx-auto flex h-full max-w-6xl flex-col overflow-hidden rounded-none shadow-lg outline-none sm:rounded-lg">

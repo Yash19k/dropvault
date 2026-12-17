@@ -54,6 +54,22 @@ export function PasswordField({ label, hint, ...props }) {
   );
 }
 
+// Props for a dialog's backdrop: a click on it closes the dialog, but only if
+// the press started there too. Selecting text in a field and letting go over
+// the backdrop makes the browser fire a click on the backdrop, which must not
+// throw away what was typed.
+export function useBackdropClose(onClose) {
+  const pressed = useRef(false);
+  return {
+    onPointerDown: (e) => { pressed.current = e.target === e.currentTarget; },
+    onClick: (e) => {
+      const close = pressed.current && e.target === e.currentTarget;
+      pressed.current = false;
+      if (close) onClose();
+    },
+  };
+}
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), '
   + 'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -97,9 +113,11 @@ export function Modal({ onClose, title, label, icon: Icon, children, footer, wid
     };
   }, []);
 
+  const backdrop = useBackdropClose(onClose);
+
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 dark:bg-black/60">
-      <div className="flex min-h-full items-center justify-center p-4" onClick={onClose}>
+      <div className="flex min-h-full items-center justify-center p-4" {...backdrop}>
         <div ref={ref} role="dialog" aria-modal="true" tabIndex={-1}
           aria-labelledby={title ? titleId : undefined}
           aria-label={title ? undefined : label}
