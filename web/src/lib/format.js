@@ -1,9 +1,17 @@
+const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+
+// "1.5 MB". Sizes that would round up to 1024 of a unit move to the next one
+// ("1.0 MB", not "1024.0 KB"), and the 1 PB storage limit has a unit too.
 export function formatBytes(bytes) {
-  const n = Number(bytes) || 0;
-  if (n === 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(n) / Math.log(1024));
-  return `${(n / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+  const n = Math.max(0, Number(bytes) || 0);
+  if (n < 1) return '0 B';
+  let i = Math.min(BYTE_UNITS.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
+  let value = n / 1024 ** i;
+  if (i < BYTE_UNITS.length - 1 && Number(value.toFixed(i === 0 ? 0 : 1)) >= 1024) {
+    i += 1;
+    value /= 1024;
+  }
+  return `${value.toFixed(i === 0 ? 0 : 1)} ${BYTE_UNITS[i]}`;
 }
 
 export function formatDate(iso) {

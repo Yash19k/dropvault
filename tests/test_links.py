@@ -64,6 +64,15 @@ def test_limited_link_needs_a_button_press_and_stops_at_the_limit(aws):
     assert links_of(file_id)['links'][0]['status'] == 'limit_reached'
 
 
+def test_download_page_sizes_round_into_the_next_unit():
+    size = load(*QR).format_size
+    assert [size(n) for n in (0, 1023, 1024, 1536)] == ['0 B', '1023 B', '1.0 KB', '1.5 KB']
+    # just under a unit used to show as "1024.0 KB" / "1024.0 MB"
+    assert size(1024 ** 2 - 1) == '1.0 MB'
+    assert size(1024 ** 3 - 1) == '1.0 GB'
+    assert size(1024 ** 4 - 1) == '1.0 TB'
+
+
 def test_bad_options_are_rejected(aws):
     file_id = upload_file()
     for body in ({'max_downloads': 0}, {'max_downloads': 1001}, {'max_downloads': '3'},

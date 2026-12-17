@@ -63,9 +63,11 @@ font-family:'IBM Plex Sans',Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1b
 
 
 def format_size(size):
+    '''"1.5 MB". A size that would round up to 1024 of a unit is shown in the
+       next one ("1.0 MB", not "1024.0 KB").'''
     size = float(size or 0)
     for unit in ('B', 'KB', 'MB', 'GB'):
-        if size < 1024:
+        if round(size, 0 if unit == 'B' else 1) < 1024:
             return '{0:.0f} {1}'.format(size, unit) if unit == 'B' else '{0:.1f} {1}'.format(size, unit)
         size /= 1024
     return '{0:.1f} TB'.format(size)
