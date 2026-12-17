@@ -85,10 +85,16 @@ def too_many(limited, headers, message=None):
                          dict(headers, **{'Retry-After': str(limited.retry_after)}))
 
 
+def _not_json(constant):
+    '''Python's json accepts NaN, Infinity and -Infinity; JSON doesn't, and
+       int() of them raises, so they'd turn a bad request into a 500.'''
+    raise ValueError('{0} is not valid JSON'.format(constant))
+
+
 def json_body(event):
     '''The request body as a dict ({} when empty).'''
     try:
-        body = json.loads(event.get('body') or '{}')
+        body = json.loads(event.get('body') or '{}', parse_constant=_not_json)
     except ValueError:
         raise ApiError(400, 'Body must be JSON') from None
     if body is None:

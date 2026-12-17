@@ -104,6 +104,14 @@ def test_bad_heartbeats_are_refused(people, body):
     assert sessions() == []
 
 
+@pytest.mark.parametrize('secs', [float('inf'), float('-inf'), float('nan')])
+def test_non_finite_numbers_are_refused_not_a_crash(people, secs):
+    '''Python's json reads NaN and Infinity, which aren't JSON: int() of them
+       used to crash this public route (a 500, and an error alert email).'''
+    assert beat({'sid': 'tab-eeeeeeee', 'vid': 'browser-5555', 'page': '/', 'secs': secs})[0] == 400
+    assert sessions() == []
+
+
 def test_bots_are_ignored(people):
     assert beat({'sid': 'tab-ffffffff', 'vid': 'browser-6666', 'page': '/', 'view': True},
                 ua='Googlebot/2.1 (+http://www.google.com/bot.html)')[0] == 200
