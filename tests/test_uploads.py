@@ -70,6 +70,21 @@ def test_content_type_parameters_are_still_accepted(aws):
     assert status == 201, body
 
 
+def test_lone_surrogates_are_refused_not_a_crash(aws):
+    '''JSON can spell a lone UTF-16 surrogate ("\\ud83d"), which can't be
+       encoded as UTF-8: the S3 call used to crash on it (a 500).'''
+    status, answer, _ = call('upload-file', 'upload_file', 'POST', files_path(),
+                             {'file_name': 'half an emoji \ud83d.txt', 'size': 10})
+    assert status == 400, answer
+    assert table().scan()['Items'] == []
+
+
+def test_emoji_in_file_names_still_work(aws):
+    status, body, _ = call('upload-file', 'upload_file', 'POST', files_path(),
+                           {'file_name': 'party \U0001F389.txt', 'size': 10})
+    assert status == 201, body
+
+
 def test_upload_refused_up_front_when_quota_is_full(aws, monkeypatch):
     monkeypatch.setenv('USER_QUOTA_BYTES', '100')
     upload_file(data=b'x' * 60)

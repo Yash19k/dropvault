@@ -101,12 +101,25 @@ def _finite(text):
     return value
 
 
+def valid_text(value):
+    '''False if any string in a decoded JSON value (keys too) holds a lone
+       UTF-16 surrogate such as "\\ud800". JSON lets you write one, but it
+       can't be encoded as UTF-8, so S3 and DynamoDB calls would crash on it.'''
+    try:
+        json.dumps(value, ensure_ascii=False).encode('utf-8')
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def json_body(event):
     '''The request body as a dict ({} when empty).'''
     try:
         body = json.loads(event.get('body') or '{}', parse_constant=_not_json, parse_float=_finite)
     except ValueError:
         raise ApiError(400, 'Body must be JSON') from None
+    if not valid_text(body):
+        raise ApiError(400, 'Body must be valid Unicode text')
     if body is None:
         return {}
     if not isinstance(body, dict):

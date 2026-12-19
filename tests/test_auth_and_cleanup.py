@@ -119,6 +119,21 @@ def test_sign_up_login_refresh_logout(aws):
     forget('auth-service', 'auth_service')
 
 
+@pytest.mark.parametrize('path, body', [
+    ('/v1/users', {'full_name': 'Ada', 'email': 'ada@example.com', 'password': 'longpass\ud800'}),
+    ('/v1/users', {'full_name': 'Ada \udfff', 'email': 'ada@example.com', 'password': 'longpassword'}),
+    ('/v1/login', {'email': 'ada@example.com', 'password': 'longpass\ud800'}),
+])
+def test_lone_surrogates_are_refused_not_a_crash(aws, path, body):
+    '''A lone UTF-16 surrogate can't be encoded: hashing the password or
+       storing the name used to crash with a 500.'''
+    forget('auth-service', 'auth_service')
+    status, answer = auth_call('POST', path, body)
+    assert status == 400, answer
+    assert boto3.resource('dynamodb').Table('users-test').scan()['Items'] == []
+    forget('auth-service', 'auth_service')
+
+
 def test_handlers_fall_back_to_userinfo_without_authorizer(aws):
     '''No authorizer context and no auth service configured -> 401, not a crash.'''
     status, _, _ = call('download-file', 'download_file', 'GET', '/v1/users/user-1/files/x/download', user=None)

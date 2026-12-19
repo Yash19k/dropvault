@@ -170,6 +170,11 @@ def test_share_validates_recipients(aws):
     status, _, _ = call('share-file', 'share_file', 'POST', link_path(file_id, 'share'),
                         {'share_with': ['ada@example.com\n']})
     assert status == 400
+    # a lone UTF-16 surrogate can't be encoded: storing the link used to crash (500)
+    status, _, _ = call('share-file', 'share_file', 'POST', link_path(file_id, 'share'),
+                        {'share_with': ['ada\ud800@example.com']})
+    assert status == 400
+    assert links_of(file_id)['links'] == []
 
 
 # --- emails SES won't send ------------------------------------------------------

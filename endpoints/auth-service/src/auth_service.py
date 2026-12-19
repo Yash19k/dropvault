@@ -378,7 +378,10 @@ def lambda_handler(event, _context):
     headers = event.get('headers') or {}
     try:
         body = json.loads(event.get('body') or '{}') if method == 'POST' else {}
-    except ValueError:
+        # A lone surrogate ("\ud800") is valid JSON but can't be encoded:
+        # hashing the password or storing the name would crash on it.
+        json.dumps(body, ensure_ascii=False).encode('utf-8')
+    except ValueError:   # UnicodeEncodeError is a ValueError
         return respond(400, {'message': 'Invalid JSON body'})
     if not isinstance(body, dict):
         return respond(400, {'message': 'Body must be a JSON object'})
