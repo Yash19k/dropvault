@@ -8,6 +8,7 @@ pages and redirects). Raising ApiError returns that status and message.
 
 import functools
 import json
+import math
 
 import auth
 import log
@@ -91,10 +92,19 @@ def _not_json(constant):
     raise ValueError('{0} is not valid JSON'.format(constant))
 
 
+def _finite(text):
+    '''A JSON number too big for a float (1e400) reads as infinity, which
+       int() can't take either: refuse it like Infinity itself.'''
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError('{0} is out of range'.format(text))
+    return value
+
+
 def json_body(event):
     '''The request body as a dict ({} when empty).'''
     try:
-        body = json.loads(event.get('body') or '{}', parse_constant=_not_json)
+        body = json.loads(event.get('body') or '{}', parse_constant=_not_json, parse_float=_finite)
     except ValueError:
         raise ApiError(400, 'Body must be JSON') from None
     if body is None:

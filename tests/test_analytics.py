@@ -112,6 +112,19 @@ def test_non_finite_numbers_are_refused_not_a_crash(people, secs):
     assert sessions() == []
 
 
+@pytest.mark.parametrize('secs', ['1e400', '1E999', '-1e400'])
+def test_numbers_too_big_for_a_float_are_refused_not_a_crash(people, secs):
+    '''1e400 is valid JSON but reads as infinity, which int() can't take:
+       it used to slip past the NaN / Infinity check and crash with a 500.'''
+    event = {'httpMethod': 'POST', 'path': '/v1/presence',
+             'body': '{"sid": "tab-eeeeeeee", "vid": "browser-5555", "page": "/", "secs": %s}' % secs,
+             'headers': {'User-Agent': CHROME}, 'requestContext': {'identity': {'sourceIp': '198.51.100.4'}}}
+    assert load('presence', 'presence').lambda_handler(event, None)['statusCode'] == 400
+    assert sessions() == []
+    # big numbers that still fit are fine (secs is capped when stored)
+    assert beat({'sid': 'tab-eeeeeeee', 'vid': 'browser-5555', 'page': '/', 'secs': 1e308})[0] == 200
+
+
 def test_bots_are_ignored(people):
     assert beat({'sid': 'tab-ffffffff', 'vid': 'browser-6666', 'page': '/', 'view': True},
                 ua='Googlebot/2.1 (+http://www.google.com/bot.html)')[0] == 200
