@@ -98,10 +98,19 @@ def test_ids_are_folded_out_of_page_paths(people):
     {'sid': 'x', 'vid': 'browser-5555', 'page': '/'},
     {'sid': 'tab-eeeeeeee', 'vid': 'browser-5555', 'page': 'https://evil.example'},
     {'sid': 'tab-eeeeeeee', 'vid': 'browser-5555', 'page': '/', 'secs': -5},
+    # Python's `$` also matches before a final newline; these must not pass
+    {'sid': 'tab-eeeeeeee\n', 'vid': 'browser-5555', 'page': '/'},
+    {'sid': 'tab-eeeeeeee', 'vid': 'browser-5555\n', 'page': '/'},
+    {'sid': 'tab-eeeeeeee', 'vid': 'browser-5555', 'page': '/app\n'},
 ])
 def test_bad_heartbeats_are_refused(people, body):
     assert beat(body)[0] == 400
     assert sessions() == []
+
+
+def test_a_time_zone_ending_in_a_newline_is_dropped(people):
+    assert beat({'sid': 'tab-eeeeeeee', 'vid': 'browser-5555', 'page': '/', 'tz': 'Asia/Kolkata\n'})[0] == 200
+    assert 'tz' not in sessions()[0]
 
 
 @pytest.mark.parametrize('secs', [float('inf'), float('-inf'), float('nan')])

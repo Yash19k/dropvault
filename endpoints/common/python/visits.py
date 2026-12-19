@@ -45,10 +45,12 @@ SLOTS_PER_DAY = 86400 // SLOT_SECONDS
 ONLINE_SECONDS = 75          # two missed 30-second beats and you're gone
 MAX_BEAT_SECONDS = 60        # a heartbeat reports at most this many active seconds
 KEEP_DAYS = 400
-ID_RE = re.compile(r'^[A-Za-z0-9_-]{8,40}$')
-PAGE_RE = re.compile(r'^/[A-Za-z0-9/_:.-]{0,79}$')
-TZ_RE = re.compile(r'^[A-Za-z0-9/_+-]{1,48}$')
-HOST_RE = re.compile(r'^[a-z0-9.-]{1,80}$')
+# \Z, not $: Python's $ also matches before a final newline, which would let
+# "tab-1234abcd\n" or "/app\n" through as a separate session or page.
+ID_RE = re.compile(r'^[A-Za-z0-9_-]{8,40}\Z')
+PAGE_RE = re.compile(r'^/[A-Za-z0-9/_:.-]{0,79}\Z')
+TZ_RE = re.compile(r'^[A-Za-z0-9/_+-]{1,48}\Z')
+HOST_RE = re.compile(r'^[a-z0-9.-]{1,80}\Z')
 BOT_RE = re.compile(r'bot|crawl|spider|slurp|headless|phantom|lighthouse|preview|python|curl|wget|node-fetch|axios',
                     re.I)
 
