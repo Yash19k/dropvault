@@ -172,7 +172,10 @@ function Body({ mode, file, url, onDownload }) {
       action={<button className="btn-primary" onClick={onDownload}><Download className="h-4 w-4" /> Download</button>} />
   );
   switch (mode) {
-    case 'image': return <ImageView url={url} name={file.file_name} fallback={unsupported('Your browser can’t display this image format.')} />;
+    case 'image': {
+      const View = isSvg(file) ? SvgView : ImageView;
+      return <View url={url} name={file.file_name} fallback={unsupported('Your browser can’t display this image format.')} />;
+    }
     case 'video': return <VideoView url={url} fallback={unsupported('Your browser can’t play this video format. Download it and open it in a video player.')} />;
     case 'audio': return <AudioView url={url} name={file.file_name} fallback={unsupported('Your browser can’t play this audio format.')} />;
     case 'pdf': return <iframe src={url} title={file.file_name} className="h-full w-full border-0 bg-surface" />;
@@ -183,6 +186,34 @@ function Body({ mode, file, url, onDownload }) {
 
 // --- Image -------------------------------------------------------------------
 const ZOOMS = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8];
+
+const isSvg = (file) => extOf(file.file_name) === 'svg'
+  || (file.content_type || '').toLowerCase().startsWith('image/svg+xml');
+
+// The server sends SVG previews as text/plain (opened as a page, an SVG's
+// scripts would run), and an <img> won't draw an SVG served as text. So read
+// it and show it from an image/svg+xml blob: an SVG used as an image never
+// runs scripts. The blob is only ever used in this <img>, never opened.
+function SvgView({ url, name, fallback }) {
+  const [src, setSrc] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    let blobUrl = null;
+    fetch(url)
+      .then((r) => { if (!r.ok) throw new Error(`Storage answered ${r.status}`); return r.blob(); })
+      .then((blob) => {
+        if (!live) return;
+        blobUrl = URL.createObjectURL(new Blob([blob], { type: 'image/svg+xml' }));
+        setSrc(blobUrl);
+      })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; if (blobUrl) URL.revokeObjectURL(blobUrl); };
+  }, [url]);
+  if (failed) return fallback;
+  if (!src) return <Centered><Spinner className="h-5 w-5 text-muted" /></Centered>;
+  return <ImageView url={src} name={name} fallback={fallback} />;
+}
 
 function ImageView({ url, name, fallback }) {
   const [zoom, setZoom] = useState(null);   // null = fit to the window
